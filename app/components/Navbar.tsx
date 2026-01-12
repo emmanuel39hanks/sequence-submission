@@ -5,7 +5,10 @@ import { Button } from './ui/Button';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils'; // Assuming you might have a utility, but I'll stick to standard classes for safety if not sure
 
+import { authClient } from '@/lib/auth-client';
+
 export const Navbar = () => {
+    const { data: session } = authClient.useSession();
     const [isInverted, setIsInverted] = useState(false);
 
     useEffect(() => {
@@ -14,8 +17,6 @@ export const Navbar = () => {
             if (!featuresSection) return;
 
             const rect = featuresSection.getBoundingClientRect();
-            // Check if the features section is roughly in the viewport (near the top)
-            // We toggle when the top of the section is near the navbar
             const isOverFeatures = rect.top <= 100 && rect.bottom >= 100;
 
             setIsInverted(isOverFeatures);
@@ -28,9 +29,9 @@ export const Navbar = () => {
     return (
         <div className="fixed top-6 left-0 right-0 z-50 flex justify-center px-6">
             <nav
-                className={`flex h-14 w-full max-w-3xl items-center justify-between rounded-full border px-6 shadow-lg transition-all duration-300 ${isInverted
-                        ? 'bg-[#F4F0EC]/80 border-black/5 backdrop-blur-xl'
-                        : 'bg-black/80 border-white/10 hover:border-white/20 backdrop-blur-md'
+                className={`flex h-14 w-full max-w-3xl items-center justify-between rounded-full border pl-6 pr-3 shadow-lg transition-all duration-300 ${isInverted
+                    ? 'bg-[#F4F0EC]/80 border-black/5 backdrop-blur-xl'
+                    : 'bg-black/80 border-white/10 hover:border-white/20 backdrop-blur-md'
                     }`}
             >
                 <Link
@@ -57,20 +58,26 @@ export const Navbar = () => {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <Link
-                        href="/login"
-                        className={`hidden text-sm font-medium sm:block transition-colors duration-300 ${isInverted
-                            ? 'text-zinc-900 hover:text-black'
-                            : 'text-zinc-300 hover:text-white'
-                            }`}
-                    >
-                        Log in
-                    </Link>
+                    {!session && (
+                        <Link
+                            href="/signin"
+                            className={`hidden text-sm font-medium sm:block transition-colors duration-300 ${isInverted
+                                ? 'text-zinc-900 hover:text-black'
+                                : 'text-zinc-300 hover:text-white'
+                                }`}
+                        >
+                            Login
+                        </Link>
+                    )}
                     <Button
-                        variant={isInverted ? 'primary' : 'secondary'}
+                        variant={isInverted ? 'default' : 'secondary'}
                         className="h-9 px-4 text-xs font-semibold transition-colors duration-300"
                     >
-                        Get Started
+                        <Link
+                            href={session ? "/console" : "/signup"}
+                        >
+                            {session ? "Console" : "Get Started"}
+                        </Link>
                     </Button>
                 </div>
             </nav>

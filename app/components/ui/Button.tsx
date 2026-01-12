@@ -1,25 +1,38 @@
-import React from 'react';
+import * as React from "react"
+import { cn } from "@/lib/utils"
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'outline';
-    children: React.ReactNode;
+export interface ButtonProps
+    extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"
+    size?: "default" | "sm" | "lg" | "icon"
 }
 
-export const Button = ({ variant = 'primary', children, className = '', ...props }: ButtonProps) => {
-    const baseStyles = "inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none";
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+    ({ className, variant = "default", size = "default", ...props }, ref) => {
+        return (
+            <button
+                className={cn(
+                    "inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                    {
+                        "bg-black text-zinc-50 hover:bg-black/90": variant === "default",
+                        "bg-red-500 text-zinc-50 hover:bg-red-500/90": variant === "destructive",
+                        "border border-zinc-200 bg-white hover:bg-zinc-100 hover:text-zinc-900": variant === "outline",
+                        "bg-zinc-100 text-zinc-900 hover:bg-zinc-100/80": variant === "secondary",
+                        "hover:bg-zinc-100 hover:text-zinc-900": variant === "ghost",
+                        "text-zinc-900 underline-offset-4 hover:underline": variant === "link",
+                        "h-10 px-4 py-2": size === "default",
+                        "h-9 rounded-lg px-3": size === "sm",
+                        "h-11 rounded-md px-8": size === "lg",
+                        "h-10 w-10": size === "icon",
+                    },
+                    className
+                )}
+                ref={ref}
+                {...props}
+            />
+        )
+    }
+)
+Button.displayName = "Button"
 
-    const variants = {
-        primary: "bg-black text-white hover:bg-zinc-800",
-        secondary: "bg-white text-black hover:bg-zinc-50 border border-transparent",
-        outline: "bg-transparent border border-black text-black hover:bg-black/5"
-    };
-
-    return (
-        <button
-            className={`${baseStyles} ${variants[variant]} ${className}`}
-            {...props}
-        >
-            {children}
-        </button>
-    );
-};
+export { Button }

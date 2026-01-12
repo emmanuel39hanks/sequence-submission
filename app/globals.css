@@ -3,13 +3,13 @@
 @theme {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  
+
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  
+
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
 }
@@ -18,15 +18,15 @@
   /* Warm Beige Background from Extend.ai */
   --background: #F4F0EC;
   --foreground: #000000;
-  
+
   /* Muted Text */
   --muted: #E8E4E0;
   --muted-foreground: #5B5E6C;
-  
+
   /* Cards (White) */
   --card: #FFFFFF;
   --card-foreground: #000000;
-  
+
   /* Font Variables will be injected by Next.js */
 }
 
@@ -35,6 +35,10 @@
     background-color: var(--background);
     color: var(--foreground);
     @apply font-sans antialiased;
+  }
+
+  *:focus {
+    outline: none;
   }
 }
 

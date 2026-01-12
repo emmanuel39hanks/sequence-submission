@@ -9,13 +9,24 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@convex-dev/better-auth": "^0.10.9",
+    "@tailwindcss/typography": "^0.5.19",
+    "@tanstack/react-table": "^8.21.3",
+    "ai": "^6.0.29",
+    "better-auth": "1.4.9",
     "clsx": "^2.1.1",
+    "convex": "^1.31.3",
     "framer-motion": "^12.24.10",
+    "html-react-parser": "^5.2.11",
     "iconsax-reactjs": "^0.0.8",
     "next": "16.1.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "tailwind-merge": "^3.4.0"
+    "react-markdown": "^10.1.0",
+    "react-pdf": "^10.3.0",
+    "rehype-raw": "^7.0.0",
+    "tailwind-merge": "^3.4.0",
+    "zustand": "^5.0.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

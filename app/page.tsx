@@ -8,10 +8,22 @@ import { BlurReveal } from "./components/ui/BlurReveal";
 import { ParallaxImage } from "./components/ui/ParallaxImage";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Chart, DocumentCopy, ShieldSecurity } from "iconsax-reactjs";
+import { useRouter } from "next/navigation";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useEffect } from "react";
 
 export default function Home() {
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 500], [0, 100]);
+  const router = useRouter();
+  const isAuthenticated = useQuery(api.auth.getCurrentUser);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push("/console");
+    }
+  }, [isAuthenticated, router]);
 
   const fadeInUp = {
     initial: { opacity: 0, y: 20 },
@@ -39,7 +51,7 @@ export default function Home() {
   </motion.div>
 
   return (
-    <div className="min-h-screen font-sans selection:bg-black/10">
+    <div className="min-h-screen font-sans selection:bg-black/10 overflow-x-hidden">
       <Navbar />
 
       {/* Hero Section */}
@@ -50,23 +62,22 @@ export default function Home() {
               initial="initial"
               animate="animate"
               variants={fadeInUp}
-              className="flex flex-col items-start gap-6 lg:col-span-7"
+              className="flex flex-col items-center text-center lg:items-start lg:text-left gap-6 lg:col-span-7"
             >
-              <h1 className="text-5xl font-semibold tracking-tight text-black sm:text-7xl">
-                Turn loan documents into structured, actionable data
+              <h1 className="text-4xl font-semibold tracking-tight text-black sm:text-5xl lg:text-7xl">
+                Turn documents into actionable data
               </h1>
 
-              <p className="text-xl text-zinc-600 max-w-2xl">
-                Sequence uses AI to extract, standardise, and track key terms from complex loan agreements, helping lenders and borrowers reduce risk, save time, and stay compliant.
+              <p className="text-xl text-zinc-600 max-w-2xl mx-auto lg:mx-0">
+                Sequence helps Administrative Agents extract obligations, monitor covenants, and draft waivers instantly, so nothing gets missed across the life of a deal.
               </p>
 
-              <div className="flex gap-4 pt-4">
-                <Button className="h-12 px-8 text-base">
-                  Book a Demo
-                </Button>
-                <Button variant="secondary" className="h-12 px-8 text-base">
-                  Get Started
-                </Button>
+              <div className="flex gap-4 pt-4 justify-center lg:justify-start">
+                <Link href="/demo">
+                  <Button className="h-12 px-8 text-base">
+                    Try Demo
+                  </Button>
+                </Link>
               </div>
             </motion.div>
 
@@ -91,14 +102,14 @@ export default function Home() {
       </section>
 
       {/* Problem Section */}
-      <section className="py-24 bg-white rounded-[3rem] mx-4 sm:mx-8 relative z-10">
+      <section className="py-16 md:py-24 bg-white rounded-[2rem] md:rounded-[3rem] mx-4 sm:mx-8 relative z-10">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center mb-16">
             <h2 className="text-3xl font-semibold tracking-tight text-black sm:text-4xl mb-4">
               The Problem
             </h2>
             <p className="text-lg text-zinc-600">
-              Loan agreements are long, complex, and unstructured. Manual processes are slow, error-prone, and costly.
+              Administrative Agents track hundreds of covenants and obligations manually. When a breach happens, drafting a waiver takes hours of legal cross-referencing.
             </p>
           </div>
 
@@ -107,15 +118,15 @@ export default function Home() {
               <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm group-hover:scale-110 transition-transform">
                 <DocumentCopy size="32" color="#000000" variant="Bulk" />
               </div>
-              <h3 className="text-xl font-medium mb-2">Manual Extraction</h3>
-              <p className="text-zinc-600">Teams spend countless hours manually extracting commercial terms from PDFs.</p>
+              <h3 className="text-xl font-medium mb-2">Painful Waiver Production</h3>
+              <p className="text-zinc-600">Drafting a waiver letter requires hours of cross-referencing definitions and clauses manually.</p>
             </div>
             <div className="p-8 rounded-3xl bg-[#F4F0EC]/50 hover:bg-[#F4F0EC] transition-colors group">
               <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm group-hover:scale-110 transition-transform">
                 <Chart size="32" color="#000000" variant="Bulk" />
               </div>
-              <h3 className="text-xl font-medium mb-2">Spreadsheet Chaos</h3>
-              <p className="text-zinc-600">Tracking financial covenants and deadlines in fragile spreadsheets leads to errors.</p>
+              <h3 className="text-xl font-medium mb-2">Missed Covenants</h3>
+              <p className="text-zinc-600">Financial ratios buried in PDFs often go unchecked until it's too late, leading to technical defaults.</p>
             </div>
             <div className="p-8 rounded-3xl bg-[#F4F0EC]/50 hover:bg-[#F4F0EC] transition-colors group">
               <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm group-hover:scale-110 transition-transform">
@@ -129,7 +140,7 @@ export default function Home() {
       </section>
 
       {/* Solution Section */}
-      <section id="solutions" className="py-24 md:py-32 px-6">
+      <section id="solutions" className="py-16 md:py-32 px-6">
         <div className="mx-auto max-w-7xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
 
@@ -148,32 +159,32 @@ export default function Home() {
             <div className="order-1 lg:order-2 space-y-24 py-12">
               <div>
                 <BlurReveal
-                  text="From document to data, automatically"
+                  text="From document to live obligations, automatically"
                   className="text-3xl font-semibold tracking-tight text-black sm:text-5xl mb-6"
                   as="h2"
                 />
                 <p className="text-xl text-zinc-600 mb-8">
-                  Sequence converts loan agreements into structured, queryable data and keeps obligations visible throughout the life of the loan.
+                  Sequence converts loan agreements into a live "Action Center"—automatically surfacing breaches and drafting the necessary legal waivers for you.
                 </p>
               </div>
 
               <ul className="space-y-12">
                 {[
                   {
-                    title: "Extracts key terms",
-                    desc: "Instantly identify commercial and legal terms across thousands of pages."
+                    title: "Extracts key commercial and compliance terms",
+                    desc: "Instantly identify leverage ratios, reporting deadlines, and negative covenants."
                   },
                   {
-                    title: "Identifies obligations",
-                    desc: "Pinpoint borrower obligations, covenants, and reporting requirements."
+                    title: "Identifies and tracks borrower obligations",
+                    desc: "Our Action Center prioritizes what needs attention, from breaches to upcoming renewals."
                   },
                   {
-                    title: "Normalises data",
+                    title: "Normalises data across documents",
                     desc: "Standardise diverse document formats into a single, clean data schema."
                   },
                   {
-                    title: "Surfaces risks",
-                    desc: "Get proactive alerts for upcoming deadlines and compliance breaches."
+                    title: "Drafts waivers in one click",
+                    desc: "Generate legal-grade waiver letters populated with breach details instantly."
                   }
                 ].map((item, i) => (
                   <motion.li
@@ -198,7 +209,7 @@ export default function Home() {
       </section>
 
       {/* What Sequence Extracts (Bento Grid) */}
-      <section id="features" className="py-24 bg-black text-white rounded-[3rem] mx-4 sm:mx-8">
+      <section id="features" className="py-16 md:py-24 bg-black text-white rounded-[2rem] md:rounded-[3rem] mx-4 sm:mx-8">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center mb-16">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl mb-4">
@@ -211,7 +222,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
             {/* Card 1 - Parties (Large Card) */}
-            <div className="col-span-1 md:col-span-4 p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row justify-between relative overflow-hidden group">
+            <div className="col-span-1 md:col-span-4 p-6 md:p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row justify-between relative overflow-hidden group">
               <div className="relative z-10 max-w-md">
                 <h3 className="text-3xl font-medium mb-4">Parties & Roles</h3>
                 <p className="text-lg text-zinc-400 leading-relaxed mb-6">
@@ -236,7 +247,7 @@ export default function Home() {
             </div>
 
             {/* Card 2 - Amounts (Tall Card) */}
-            <div className="col-span-1 md:col-span-2 p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col relative overflow-hidden group">
+            <div className="col-span-1 md:col-span-2 p-6 md:p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col relative overflow-hidden group">
               <h3 className="text-xl font-medium mb-3">Loan Amounts</h3>
               <p className="text-zinc-400 text-sm leading-relaxed mb-8">
                 Capture all currencies, tranches, and commitment schedules with precision.
@@ -254,10 +265,10 @@ export default function Home() {
             </div>
 
             {/* Card 3 - Covenants (Tall Card) */}
-            <div className="col-span-1 md:col-span-2 p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col relative overflow-hidden group">
+            <div className="col-span-1 md:col-span-2 p-6 md:p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col relative overflow-hidden group">
               <h3 className="text-xl font-medium mb-3">Financial Covenants</h3>
               <p className="text-zinc-400 text-sm leading-relaxed mb-8">
-                Track leverage ratios, Interest Coverage, and Net Worth requirements.
+                Identify & Track leverage ratios, Interest Coverage, and Net Worth requirements.
               </p>
               <div className="flex-1 flex justify-center items-center relative min-h-[160px]">
                 <ParallaxImage
@@ -272,7 +283,7 @@ export default function Home() {
             </div>
 
             {/* Card 4 - Dates & Deadlines (Large Card) */}
-            <div className="col-span-1 md:col-span-4 p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row justify-between relative overflow-hidden group">
+            <div className="col-span-1 md:col-span-4 p-6 md:p-10 rounded-3xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row justify-between relative overflow-hidden group">
               <div className="flex-1 relative z-10">
                 <h3 className="text-3xl font-medium mb-4">Notice & Events</h3>
                 <p className="text-lg text-zinc-400 leading-relaxed mb-6">
@@ -287,7 +298,7 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              <div className="w-64 relative z-10 flex-shrink-0">
+              <div className="w-full md:w-64 mt-8 md:mt-0 relative z-10 flex-shrink-0 flex justify-center md:block">
                 <ParallaxImage
                   src="/feature-deadlines.png"
                   alt="Deadlines"
@@ -333,7 +344,7 @@ export default function Home() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-white mx-4 sm:mx-8 rounded-[3rem] mb-8">
+      <section className="py-16 md:py-24 bg-white mx-4 sm:mx-8 rounded-[2rem] md:rounded-[3rem] mb-8">
         <div className="mx-auto max-w-3xl text-center px-6">
           <h2 className="text-4xl font-semibold tracking-tight text-black sm:text-5xl mb-6">
             The Future of Loan Operations
@@ -363,19 +374,10 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="flex gap-16">
-              <div className="flex flex-col gap-4">
-                <span className="text-sm font-semibold text-zinc-900">Product</span>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">Features</Link>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">Security</Link>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">Enterprise</Link>
-              </div>
-              <div className="flex flex-col gap-4">
-                <span className="text-sm font-semibold text-zinc-900">Company</span>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">About</Link>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">Careers</Link>
-                <Link href="#" className="text-sm text-zinc-500 hover:text-black">Contact</Link>
-              </div>
+            <div className="flex flex-wrap gap-8 items-center">
+              <Link href="#features" className="text-sm text-zinc-500 hover:text-black">Features</Link>
+              <Link href="#solutions" className="text-sm text-zinc-500 hover:text-black">Solutions</Link>
+              <Link href="/demo" className="text-sm text-zinc-500 hover:text-black">Demo</Link>
             </div>
           </div>
 
@@ -391,7 +393,7 @@ export default function Home() {
 
         {/* Giant Background Text */}
         <div className="absolute inset-x-0 bottom-0 pointer-events-none select-none flex justify-center overflow-hidden">
-          <span className="text-[20vw] leading-[0.8] font-bold text-black/5 tracking-tighter whitespace-nowrap -mb-10">
+          <span className="text-[20vw] leading-[0.8] font-bold text-black/5 tracking-tighter whitespace-nowrap mb-24 md:-mb-10">
             SEQUENCE
           </span>
         </div>
