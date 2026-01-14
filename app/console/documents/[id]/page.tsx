@@ -1,13 +1,13 @@
 "use client"
 
 import { Badge } from "@/app/components/ui/Badge"
-import { ArrowLeft, DocumentText, CloseSquare, Book1, Task, ArrowRight2 } from "iconsax-reactjs"
+import { ArrowLeft2, DocumentText, CloseSquare, Book1, Task, ArrowRight2, Messages1 } from "iconsax-reactjs"
 import Link from "next/link"
 import { useState, useMemo } from "react"
 import { cn } from "@/lib/utils"
 import { useQuery } from "convex/react"
 import { api } from "@/convex/_generated/api"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams, useRouter } from "next/navigation"
 import { Id } from "@/convex/_generated/dataModel"
 import ReactMarkdown from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
@@ -16,9 +16,23 @@ type TabType = "clauses" | "obligations"
 
 export default function DocumentDetailPage() {
     const params = useParams()
+    const searchParams = useSearchParams()
+    const router = useRouter()
     const documentId = params?.id as string
     const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
-    const [activeTab, setActiveTab] = useState<TabType>("clauses")
+
+    // Default to query param or fallback to clauses
+    const initialTab = (searchParams?.get("view") === "obligations") ? "obligations" : "clauses"
+    const [activeTab, setActiveTabState] = useState<TabType>(initialTab)
+
+    const setActiveTab = (tab: TabType) => {
+        setActiveTabState(tab)
+        // Shallow routing update
+        const newParams = new URLSearchParams(searchParams?.toString())
+        newParams.set("view", tab)
+        router.replace(`${window.location.pathname}?${newParams.toString()}`)
+    }
+
     const [selectedClauseId, setSelectedClauseId] = useState<string | null>(null)
 
     // Validate document ID - skip query if it's a route segment like 'brain'
@@ -36,7 +50,6 @@ export default function DocumentDetailPage() {
     const [currentPage, setCurrentPage] = useState(0)
 
     // If the ID is a route segment (like 'brain'), don't render this page
-    // Let the nested route handle it
     if (!isValidId) {
         return null
     }
@@ -100,8 +113,11 @@ export default function DocumentDetailPage() {
         }
     })
 
-    const handleClauseClick = (clauseId: string) => {
+    const handleClauseClick = (clauseId: string, pageNumber?: number) => {
         setSelectedClauseId(selectedClauseId === clauseId ? null : clauseId)
+        if (pageNumber && pageNumber > 0) {
+            setCurrentPage(Math.min(Math.max(0, pageNumber - 1), pages.length - 1))
+        }
     }
 
     return (
@@ -112,7 +128,7 @@ export default function DocumentDetailPage() {
                 <div className="h-14 border-b border-zinc-200 bg-white/80 backdrop-blur-xl flex items-center justify-between px-6 sticky top-0 z-10 shrink-0">
                     <div className="flex items-center gap-3">
                         <Link href="/console/documents" className="text-zinc-500 hover:text-black transition-colors rounded-lg p-1.5 hover:bg-zinc-100">
-                            <ArrowLeft size={18} />
+                            <ArrowLeft2 size={18} />
                         </Link>
                         <span className="text-sm font-semibold text-zinc-900 truncate max-w-[300px]">{doc.name}</span>
                         <Badge variant="outline" className={cn(
@@ -139,7 +155,7 @@ export default function DocumentDetailPage() {
                                     disabled={currentPage === 0}
                                     className="p-1 hover:bg-zinc-200 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                                 >
-                                    <ArrowLeft size={14} />
+                                    <ArrowLeft2 size={14} />
                                 </button>
                                 <span className="text-xs font-medium text-zinc-600 min-w-[60px] text-center">
                                     Section {currentPage + 1} / {pages.length}
@@ -160,6 +176,13 @@ export default function DocumentDetailPage() {
                             <DocumentText size={14} variant="Bold" />
                             View Original
                         </button>
+                        <Link
+                            href={`/console/documents/${documentId}/brain`}
+                            className="flex items-center gap-2 px-3 py-1.5 bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 rounded-lg text-xs font-medium transition-all shadow-sm group"
+                        >
+                            <Messages1 size={14} variant="Bold" className="text-zinc-400 group-hover:text-zinc-600 transition-colors" />
+                            Ask Document
+                        </Link>
                     </div>
                 </div>
 
@@ -208,39 +231,39 @@ export default function DocumentDetailPage() {
             </div>
 
             {/* Right Sidebar - Tabbed */}
-            <div className="w-[420px] flex flex-col bg-white h-full border-l border-zinc-100">
+            <div className="w-[420px] flex flex-col bg-white h-full border-l border-zinc-100 shrink-0">
                 {/* Tab Headers */}
-                <div className="h-14 border-b border-zinc-200 flex items-center px-2 shrink-0">
+                <div className="h-14 border-b border-zinc-200 flex items-center px-4 shrink-0 gap-2">
                     <button
                         onClick={() => setActiveTab("clauses")}
                         className={cn(
-                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors border",
                             activeTab === "clauses"
-                                ? "bg-zinc-900 text-white"
-                                : "text-zinc-500 hover:bg-zinc-100"
+                                ? "bg-zinc-900 text-white border-zinc-900"
+                                : "text-zinc-600 hover:text-black hover:bg-zinc-50 border-transparent hover:border-zinc-200"
                         )}
                     >
                         <Book1 size={16} variant={activeTab === "clauses" ? "Bold" : "Outline"} />
                         Clauses
                         <Badge className={cn(
                             "ml-1 text-[10px] px-1.5",
-                            activeTab === "clauses" ? "bg-white/20 text-white" : "bg-zinc-100"
+                            activeTab === "clauses" ? "bg-white/20 text-white" : "bg-zinc-100 text-zinc-600"
                         )}>{clauses.length}</Badge>
                     </button>
                     <button
                         onClick={() => setActiveTab("obligations")}
                         className={cn(
-                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors border",
                             activeTab === "obligations"
-                                ? "bg-zinc-900 text-white"
-                                : "text-zinc-500 hover:bg-zinc-100"
+                                ? "bg-zinc-900 text-white border-zinc-900"
+                                : "text-zinc-600 hover:text-black hover:bg-zinc-50 border-transparent hover:border-zinc-200"
                         )}
                     >
                         <Task size={16} variant={activeTab === "obligations" ? "Bold" : "Outline"} />
                         Obligations
                         <Badge className={cn(
                             "ml-1 text-[10px] px-1.5",
-                            activeTab === "obligations" ? "bg-white/20 text-white" : "bg-zinc-100"
+                            activeTab === "obligations" ? "bg-white/20 text-white" : "bg-zinc-100 text-zinc-600"
                         )}>{obligations.length}</Badge>
                     </button>
                 </div>
@@ -257,40 +280,47 @@ export default function DocumentDetailPage() {
                                 mappedClauses.map((clause) => (
                                     <div
                                         key={clause.id}
-                                        onClick={() => handleClauseClick(clause.id)}
+                                        onClick={() => handleClauseClick(clause.id, clause.page)}
                                         className={cn(
-                                            "p-4 cursor-pointer transition-colors",
-                                            selectedClauseId === clause.id ? "bg-blue-50" : "hover:bg-zinc-50"
+                                            "p-6 cursor-pointer transition-all border-b border-zinc-50 hover:bg-zinc-50 group",
+                                            selectedClauseId === clause.id ? "bg-zinc-50" : ""
                                         )}
                                     >
-                                        <div className="flex items-start justify-between gap-2 mb-2">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-[10px] font-bold text-zinc-400">#{clause.index}</span>
-                                                <Badge variant="outline" className="text-[10px] capitalize">
-                                                    {clause.type}
-                                                </Badge>
-                                            </div>
-                                            <span className="text-[10px] text-zinc-400">Page {clause.page}</span>
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <span className="text-[10px] font-bold text-zinc-300 group-hover:text-zinc-400 transition-colors">#{clause.index}</span>
+                                            <Badge variant="outline" className="bg-white text-zinc-500 border-zinc-200 text-[10px] px-2 py-0.5 font-normal">
+                                                {clause.type}
+                                            </Badge>
+                                            <span className="text-[10px] text-zinc-300 ml-auto">Pg {clause.page}</span>
                                         </div>
-                                        <p className={cn(
-                                            "text-xs text-zinc-600 leading-relaxed",
-                                            selectedClauseId !== clause.id && "line-clamp-2"
+
+                                        <div className={cn(
+                                            "text-sm text-zinc-700 leading-relaxed font-normal prose prose-zinc prose-sm max-w-none prose-p:my-0 prose-headings:my-1 prose-headings:text-xs prose-headings:font-bold prose-strong:font-medium break-words min-w-0 prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:bg-transparent prose-pre:p-0 prose-pre:m-0",
+                                            selectedClauseId !== clause.id && "max-h-[4.5em] overflow-hidden relative"
                                         )}>
-                                            {clause.sourceText}
-                                        </p>
+                                            <ReactMarkdown>{clause.sourceText}</ReactMarkdown>
+                                            {selectedClauseId !== clause.id && (
+                                                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white via-white/80 to-transparent group-hover:from-zinc-50 group-hover:via-zinc-50/80 pointer-events-none" />
+                                            )}
+                                        </div>
+
                                         {selectedClauseId === clause.id && (
-                                            <div className="mt-3 pt-3 border-t border-zinc-200">
-                                                <p className="text-[10px] text-zinc-400 uppercase font-medium mb-1">Normalized</p>
-                                                <p className="text-xs text-zinc-700">{clause.normalizedText}</p>
-                                                <div className="mt-2 flex items-center gap-2">
-                                                    <span className="text-[10px] text-zinc-400">Confidence:</span>
-                                                    <div className="flex-1 h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+                                            <div className="mt-4 pt-4 border-t border-zinc-100 animate-in fade-in slide-in-from-top-1">
+                                                <div className="bg-zinc-50/50 rounded-lg p-3 border border-zinc-100">
+                                                    <div className="mb-2 text-[10px] uppercase tracking-wider font-semibold text-zinc-400">Normalized</div>
+                                                    <div className="text-xs text-zinc-600 leading-relaxed prose prose-zinc prose-sm max-w-none prose-p:my-0 prose-headings:text-xs prose-headings:font-bold break-words min-w-0 prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:bg-transparent prose-pre:p-0 prose-pre:m-0">
+                                                        <ReactMarkdown>{clause.normalizedText}</ReactMarkdown>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mt-3 flex items-center gap-2 pl-1">
+                                                    <div className="flex-1 h-1 bg-zinc-100 rounded-full overflow-hidden max-w-[100px]">
                                                         <div
-                                                            className="h-full bg-emerald-500 rounded-full"
+                                                            className="h-full bg-zinc-400 rounded-full"
                                                             style={{ width: `${clause.confidence * 100}%` }}
                                                         />
                                                     </div>
-                                                    <span className="text-[10px] text-zinc-600">{Math.round(clause.confidence * 100)}%</span>
+                                                    <span className="text-[10px] font-medium text-zinc-400">{Math.round(clause.confidence * 100)}% Confidence</span>
                                                 </div>
                                             </div>
                                         )}
@@ -308,63 +338,71 @@ export default function DocumentDetailPage() {
                                 </div>
                             ) : (
                                 mappedObligations.map((obl) => (
-                                    <div key={obl.id} className="p-4 hover:bg-zinc-50 transition-colors">
-                                        <div className="flex items-start justify-between gap-2 mb-2">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-[10px] font-bold text-zinc-400">#{obl.index}</span>
-                                                <Badge variant="outline" className="text-[9px] px-1.5 bg-blue-50 text-blue-700 border-blue-100">
-                                                    {obl.responsibleParty}
-                                                </Badge>
-                                                <Badge variant="outline" className="text-[9px] px-1.5 bg-zinc-50 text-zinc-600 border-zinc-200">
-                                                    {obl.category}
-                                                </Badge>
-                                                <Badge
-                                                    variant={
-                                                        obl.status === "on_track" ? "success" :
-                                                            obl.status === "at_risk" ? "warning" :
-                                                                "destructive"
-                                                    }
-                                                    className="text-[9px] px-1.5"
-                                                >
-                                                    {obl.status ? obl.status.replace("_", " ").toUpperCase() : "UNKNOWN"}
-                                                </Badge>
-                                            </div>
-                                            <div className="flex flex-col items-end">
-                                                {obl.dueDate && (
-                                                    <span className="text-[10px] text-zinc-500 font-medium">
-                                                        {obl.dueDate}
+                                    <div key={obl.id} className="p-6 border-b border-zinc-50 hover:bg-zinc-50/40 transition-colors group">
+                                        {/* Header: ID + Priority Dot + Badges */}
+                                        <div className="flex items-center justify-between mb-3">
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-[10px] font-bold text-zinc-300 group-hover:text-zinc-400 transition-colors">#{obl.index}</span>
+                                                <div className="flex gap-1.5">
+                                                    <span className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md border border-zinc-200/50">
+                                                        {obl.responsibleParty}
                                                     </span>
-                                                )}
-                                                {obl.severity && (
-                                                    <span className={cn(
-                                                        "text-[9px] uppercase font-bold mt-1",
-                                                        obl.severity === "High" ? "text-red-600" :
-                                                            obl.severity === "Medium" ? "text-amber-600" : "text-zinc-400"
-                                                    )}>
-                                                        {obl.severity} Priority
-                                                    </span>
-                                                )}
+                                                    {obl.status === "at_risk" && (
+                                                        <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
+                                                            Action Required
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
+                                            {obl.severity === "High" && (
+                                                <div className="w-1.5 h-1.5 rounded-full bg-red-400 shadow-sm shadow-red-200 ring-4 ring-red-50" title="High Priority" />
+                                            )}
+                                            {obl.severity === "Medium" && (
+                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-sm shadow-amber-200 ring-4 ring-amber-50" title="Medium Priority" />
+                                            )}
                                         </div>
-                                        <p className="text-xs text-zinc-900 font-medium leading-relaxed mb-1">
+
+                                        {/* Content */}
+                                        <p className="text-sm text-zinc-800 font-normal leading-relaxed mb-4" style={{ whiteSpace: 'pre-wrap' }}>
                                             {obl.description}
                                         </p>
-                                        <p className="text-[10px] text-zinc-500 mb-2">
-                                            Rule: {obl.dueRule || "No explicit rule"}
-                                        </p>
-                                        {/* Source Mapping */}
-                                        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-zinc-100">
-                                            <span className="text-[10px] text-zinc-400">Source:</span>
-                                            <button
-                                                onClick={() => {
-                                                    setActiveTab("clauses")
-                                                    setSelectedClauseId(obl.sourceClauseId)
-                                                }}
-                                                className="text-[10px] text-blue-600 hover:underline flex items-center gap-1"
-                                            >
-                                                {obl.sourceClauseType} clause (Page {obl.sourceClausePage})
-                                                <ArrowRight2 size={10} />
-                                            </button>
+
+                                        {/* Metadata Box */}
+                                        <div className="bg-zinc-50/50 rounded-lg p-3 border border-zinc-100 space-y-3 shadow-sm shadow-zinc-100/50">
+                                            {obl.dueRule && (
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-[9px] uppercase tracking-wider font-semibold text-zinc-400">Rule</span>
+                                                    <p className="text-xs text-zinc-600 leading-normal">
+                                                        {obl.dueRule}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            <div className="flex items-center justify-between pt-1 border-t border-zinc-200/50 mt-1">
+                                                {/* Source Link */}
+                                                <button
+                                                    onClick={() => {
+                                                        setActiveTab("clauses")
+                                                        handleClauseClick(obl.sourceClauseId, obl.sourceClausePage)
+                                                    }}
+                                                    className="group/link flex items-center gap-1.5 text-zinc-500 hover:text-blue-600 transition-colors pt-2"
+                                                >
+                                                    <DocumentText size={12} variant="Bold" className="text-zinc-300 group-hover/link:text-blue-400" />
+                                                    <span className="text-[10px] font-medium underline underline-offset-2 decoration-zinc-200 group-hover/link:decoration-blue-200">
+                                                        Page {obl.sourceClausePage}
+                                                    </span>
+                                                </button>
+
+                                                {/* Due Date */}
+                                                {obl.dueDate && (
+                                                    <div className="flex items-center gap-1.5 pt-2">
+                                                        <span className="text-[10px] text-zinc-400">Due:</span>
+                                                        <span className="text-[10px] font-medium text-zinc-700 bg-white border border-zinc-200 px-1.5 py-0.5 rounded shadow-sm">
+                                                            {obl.dueDate}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 ))

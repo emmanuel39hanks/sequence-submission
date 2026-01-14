@@ -371,11 +371,37 @@ export const saveObligations = internalMutation({
                 severity: obl.severity,
                 confidence: obl.confidence_score,
 
-                // Legacy Fields (Required by Schema? Check schema.ts)
-                // Schema updated: `status`, `resolutionStatus` are required.
-                status: "on_track",
+                // Smart Status Derivation
+                // Check for breach indicators in text or severity
+                status: deriveStatus(obl.action_summary, obl.severity, obl.default_consequence),
                 resolutionStatus: "open",
             });
+        }
+
+        // Helper to derive initial status
+        function deriveStatus(summary: string, severity?: string, consequence?: string): "on_track" | "at_risk" | "breached" {
+            const lowerSummary = (summary || "").toLowerCase();
+            const lowerConseq = (consequence || "").toLowerCase();
+
+            // Explicit breach indicators
+            if (lowerSummary.includes("breached") ||
+                lowerSummary.includes("violation") ||
+                lowerSummary.includes("overdue") ||
+                lowerSummary.includes("past due") ||
+                lowerSummary.includes("failed to")) {
+                return "breached";
+            }
+
+            // At-risk indicators
+            if (lowerSummary.includes("at risk") ||
+                lowerSummary.includes("warning") ||
+                lowerSummary.includes("approaching limit") ||
+                severity === "High" ||
+                lowerConseq.includes("event of default")) {
+                return "at_risk";
+            }
+
+            return "on_track";
         }
 
         // Get current count and ADD to it (chunked processing adds incrementally)
@@ -414,5 +440,89 @@ export const markFailed = internalMutation({
         await ctx.db.patch(args.documentId, {
             status: "failed",
         });
+    },
+});
+
+// Job 4: Temporal Resolution (Logic) - Calculates due dates and sets status
+export const resolveTemporalRules = internalMutation({
+    args: { documentId: v.id("documents") },
+    handler: async (ctx, args) => {
+        try {
+            console.log(`[Job 4] Resolving dates for ${args.documentId}...`);
+
+            const obligations = await ctx.db
+                .query("obligations")
+                .withIndex("by_document", (q) => q.eq("documentId", args.documentId))
+                .collect();
+
+            const parseDays = (text: string) => {
+                const match = text.match(/within (\d+) days/i);
+                return match ? parseInt(match[1]) : 0;
+            };
+
+            for (const obl of obligations) {
+                let nextDueDate: string | null = null;
+                const rule = obl.dueRule?.toLowerCase() || "";
+
+                // Demo dates - use January 2026 dates to create some past-due items
+                if (rule.includes("quarter")) {
+                    // Q4 2025 ended Dec 31, 2025 - 45 days after = Jan 14, 2026 (past!)
+                    const days = parseDays(rule) || 45;
+                    const date = new Date("2025-12-31");
+                    date.setDate(date.getDate() + days);
+                    nextDueDate = date.toISOString();
+                } else if (rule.includes("year")) {
+                    // Annual - Dec 31, 2025 + 90 days = Mar 31, 2026
+                    const days = parseDays(rule) || 90;
+                    const date = new Date("2025-12-31");
+                    date.setDate(date.getDate() + days);
+                    nextDueDate = date.toISOString();
+                } else if (rule.includes("month")) {
+                    // Monthly - due Jan 15, 2026 (today or past)
+                    nextDueDate = new Date("2026-01-15").toISOString();
+                } else if (rule.includes("30 days prior") || rule.includes("before")) {
+                    // Budget was due Dec 1, 2025 - PAST DUE
+                    nextDueDate = new Date("2025-12-01").toISOString();
+                } else if (rule.includes("promptly") || rule.includes("immediately")) {
+                    // 3 days from now
+                    const date = new Date();
+                    date.setDate(date.getDate() + 3);
+                    nextDueDate = date.toISOString();
+                }
+
+                if (nextDueDate) {
+                    // Determine status based on date
+                    const dueDate = new Date(nextDueDate);
+                    const now = new Date();
+                    const daysUntilDue = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+
+                    let status: "on_track" | "at_risk" | "breached" = obl.status;
+
+                    // Only escalate status, never downgrade
+                    if (daysUntilDue < 0) {
+                        // Past due = breached
+                        status = "breached";
+                    } else if (daysUntilDue <= 7 && status === "on_track") {
+                        // Due within 7 days = at risk
+                        status = "at_risk";
+                    }
+
+                    await ctx.db.patch(obl._id, {
+                        nextDueDate,
+                        status
+                    });
+                }
+            }
+
+            // Finalize document processing
+            await ctx.db.patch(args.documentId, {
+                status: "completed",
+            });
+
+            console.log(`[Job 4] Completed resolving ${obligations.length} obligations for ${args.documentId}`);
+
+        } catch (error: any) {
+            console.error("[Job 4] Failed:", error);
+        }
     },
 });

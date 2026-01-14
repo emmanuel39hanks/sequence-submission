@@ -78,7 +78,7 @@ export function UploadModal({ isOpen, onClose }: UploadModalProps) {
             isOpen={isOpen}
             onClose={onClose}
             title="Upload Documents"
-            description="Select PDF files to analyze and extract data."
+            description="Select PDF or Markdown files to analyze and extract data."
         >
             <div className="mt-4 space-y-6">
                 <input
@@ -86,7 +86,7 @@ export function UploadModal({ isOpen, onClose }: UploadModalProps) {
                     className="hidden"
                     ref={fileInputRef}
                     onChange={handleFileSelect}
-                    accept=".pdf"
+                    accept=".pdf,.md"
                 />
                 <div
                     className={cn(
@@ -124,7 +124,7 @@ export function UploadModal({ isOpen, onClose }: UploadModalProps) {
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-black">Click or drag file to this area to upload</p>
-                                <p className="text-xs text-zinc-500 mt-1">Support for PDF only</p>
+                                <p className="text-xs text-zinc-500 mt-1">PDF or Markdown files</p>
                             </div>
                         </>
                     )}

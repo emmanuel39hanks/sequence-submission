@@ -30,7 +30,7 @@ const ClauseSchema = z.object({
 
 export async function classifyClauses(text: string) {
     const completion = await openai.chat.completions.create({
-        model: "gpt-4o-2024-08-06",
+        model: "gpt-5-mini",
         messages: [
             {
                 role: "system",

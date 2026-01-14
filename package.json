@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.9",
+    "@ai-sdk/react": "^3.0.31",
     "@convex-dev/better-auth": "^0.10.9",
     "@tailwindcss/typography": "^0.5.19",
     "@tanstack/react-table": "^8.21.3",

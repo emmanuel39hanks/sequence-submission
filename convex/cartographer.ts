@@ -97,11 +97,39 @@ export const mapDocumentStructure = action({
 
             if (clausesToSave.length > 0) {
                 console.log(`[Cartographer] Saving ${clausesToSave.length} structural clauses...`);
-                // Batch save if needed, but for <100 articles it's fine
                 await ctx.runMutation(internal.documents.saveClauses, {
                     documentId: args.documentId,
                     clauses: clausesToSave
                 });
+            } else {
+                console.log(`[Cartographer] No structure found. Fallback to naive chunking...`);
+                // Fallback: Split by fixed size (e.g. 2000 chars with 200 overlap)
+                const CHUNK_SIZE = 2000;
+                const OVERLAP = 200;
+                let start = 0;
+
+                while (start < doc.content.length) {
+                    const end = Math.min(start + CHUNK_SIZE, doc.content.length);
+                    const text = doc.content.substring(start, end);
+
+                    if (text.trim().length > 50) {
+                        clausesToSave.push({
+                            type: "Chunk",
+                            sourceText: text.substring(0, 200),
+                            normalizedText: text,
+                            page: 1,
+                            confidence: 0.8,
+                        });
+                    }
+                    start += (CHUNK_SIZE - OVERLAP);
+                }
+
+                if (clausesToSave.length > 0) {
+                    await ctx.runMutation(internal.documents.saveClauses, {
+                        documentId: args.documentId,
+                        clauses: clausesToSave
+                    });
+                }
             }
 
             // 5. Trigger Swarm: Vector Embedding (Agent Delta)

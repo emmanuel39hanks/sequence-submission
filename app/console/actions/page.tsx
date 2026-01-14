@@ -3,10 +3,11 @@
 import { useState, useMemo } from "react"
 import { useQuery, useMutation } from "convex/react"
 import { api } from "@/convex/_generated/api"
-import { MagicStar, TickCircle, ArrowRight2, Warning2, CloseCircle, Calendar, DocumentText, Bank } from "iconsax-reactjs"
+import { MagicStar, TickCircle, ArrowRight2, Warning2, CloseCircle, Calendar, DocumentText, Bank, Cpu } from "iconsax-reactjs"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/components/ui/Button"
 import { Modal } from "@/app/components/ui/Modal"
+import { AgentModal } from "@/app/components/ai"
 import Link from "next/link"
 
 export default function ActionsPage() {
@@ -17,6 +18,8 @@ export default function ActionsPage() {
     const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set())
     const [selectedAction, setSelectedAction] = useState<any | null>(null)
     const [isCompleting, setIsCompleting] = useState(false)
+    const [isAgentOpen, setIsAgentOpen] = useState(false)
+    const [agentContext, setAgentContext] = useState<any>(null)
 
     // Aggregate Actions
     const actions = useMemo(() => {
@@ -178,11 +181,21 @@ export default function ActionsPage() {
             </Modal>
 
             {/* Header */}
-            <div>
-                <h1 className="text-2xl font-semibold text-black">Action Center</h1>
-                <p className="text-zinc-500 text-sm mt-1">
-                    {actions.length} items require your attention.
-                </p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold text-black">Action Center</h1>
+                    <p className="text-zinc-500 text-sm mt-1">
+                        {actions.length} items require your attention.
+                    </p>
+                </div>
+                <Button
+                    onClick={() => setIsAgentOpen(true)}
+                    variant="outline"
+                    className="gap-2 rounded-xl"
+                >
+                    <MagicStar size={16} variant="Bold" />
+                    Ask AI
+                </Button>
             </div>
 
             {/* Actions List */}
@@ -222,6 +235,16 @@ export default function ActionsPage() {
                                         View Document
                                     </Link>
                                 )}
+                                <button
+                                    onClick={() => {
+                                        setAgentContext(action)
+                                        setIsAgentOpen(true)
+                                    }}
+                                    className="text-xs font-medium text-blue-500 hover:text-blue-700 flex items-center gap-1.5 transition-colors"
+                                >
+                                    <Cpu size={14} />
+                                    Ask AI
+                                </button>
                                 <span className="text-[10px] text-zinc-300">
                                     ID: {action.id.slice(0, 8)}
                                 </span>
@@ -242,6 +265,17 @@ export default function ActionsPage() {
                     </div>
                 )}
             </div>
+
+            {/* AI Agent Modal */}
+            <AgentModal
+                isOpen={isAgentOpen}
+                onClose={() => {
+                    setIsAgentOpen(false)
+                    setAgentContext(null)
+                }}
+                context={agentContext}
+                title="Action Assistant"
+            />
         </div>
     )
 }

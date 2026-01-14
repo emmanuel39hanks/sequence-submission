@@ -1,6 +1,6 @@
 "use node";
 
-import { action, internalMutation } from "./_generated/server";
+import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { SYSTEM_PROMPT_PARTIES, SYSTEM_PROMPT_OBLIGATIONS } from "./prompts";
@@ -23,12 +23,26 @@ export const ingestDocument = action({
             const fileUrl = await ctx.storage.getUrl(args.storageId);
             if (!fileUrl) throw new Error("File URL not found");
 
-            const { extractDocument } = await import("./reducto");
-            const extractionResult = await extractDocument(fileUrl);
+            let markdown = "";
 
-            const markdown = getMarkdownFromReducto(extractionResult);
+            // Check file extension to determine processing method
+            const doc = await ctx.runQuery(internal.documents.getInternal, { documentId: args.documentId });
+            const fileName = doc?.name?.toLowerCase() || "";
 
-            if (!markdown) throw new Error("No markdown extracted from Reducto");
+            if (fileName.endsWith(".md") || fileName.endsWith(".markdown")) {
+                // For Markdown files, just fetch the content directly
+                console.log("[Job 1] Processing as Markdown file...");
+                const response = await fetch(fileUrl);
+                markdown = await response.text();
+            } else {
+                // For PDF files, use Reducto
+                console.log("[Job 1] Processing as PDF via Reducto...");
+                const { extractDocument } = await import("./reducto");
+                const extractionResult = await extractDocument(fileUrl);
+                markdown = getMarkdownFromReducto(extractionResult);
+            }
+
+            if (!markdown) throw new Error("No content extracted from document");
 
             // Save raw content
             await ctx.runMutation(internal.documents.saveRawContent, {
@@ -129,7 +143,7 @@ export const extractObligations = action({
             if (startIndex >= docLength) {
                 console.log(`[Job 3] All chunks processed for ${args.documentId}. Finalizing...`);
                 // Schedule Job 4
-                await ctx.scheduler.runAfter(0, (internal as any).actions.resolveTemporalRules, {
+                await ctx.scheduler.runAfter(0, internal.documents.resolveTemporalRules, {
                     documentId: args.documentId,
                 });
                 return;
@@ -174,7 +188,7 @@ export const extractObligations = action({
                 });
             } else {
                 console.log(`[Job 3] Final chunk processed. Scheduling finalization...`);
-                await ctx.scheduler.runAfter(0, (internal as any).actions.resolveTemporalRules, {
+                await ctx.scheduler.runAfter(0, internal.documents.resolveTemporalRules, {
                     documentId: args.documentId,
                 });
             }
@@ -185,26 +199,5 @@ export const extractObligations = action({
     },
 });
 
-// Job 4: Temporal Resolution (Logic)
-export const resolveTemporalRules = action({
-    args: { documentId: v.id("documents") },
-    handler: async (ctx, args) => {
-        try {
-            console.log(`[Job 4] Resolving dates for ${args.documentId}...`);
-            // This would call an internal mutation to process logic.
-            // For MVP, we might just mark processing as done if dates aren't computed via AI.
-            // But let's assume we do some basic date math or just finalize the status.
-
-            await ctx.runMutation(internal.documents.finalizeProcessing, {
-                documentId: args.documentId,
-            });
-
-        } catch (error: any) {
-            console.error("[Job 4] Failed:", error);
-        }
-    },
-});
-
-// Legacy placeholder if needed, or we just remove it.
-// We removed 'processDocument', so we must ensure 'documents.ts' calls 'ingestDocument' instead.
-
+// Note: resolveTemporalRules was moved to documents.ts as it needs db access
+// and cannot be an action in a "use node" file
